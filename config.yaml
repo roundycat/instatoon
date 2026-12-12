@@ -1,0 +1,97 @@
+# ─────────────────────────────────────────────
+# 인스타툰 자동화 설정 — 여기만 고치면 컨셉이 바뀌어요
+# ─────────────────────────────────────────────
+
+series:
+  name: "랩찌의 연구실 생존기"
+  handle: "@entopy_ai"             # 슬라이드 하단에 찍힐 인스타 계정명
+  audience: "한국 대학생·대학원생·주니어 개발자"
+  tone: >-
+    친한 선배가 알려주듯 가볍고 위트 있게. 정보는 정확하고 바로 써먹을 수 있게.
+    과장·낚시성 표현 금지. 대사는 짧고 구어체로.
+
+models:
+  writer: claude-opus-5-5           # 소재 조사 + 대본 + 그림 검수
+  writer_effort: high               # low | medium | high | xhigh | max
+  checker_effort: medium
+  image: gemini-3.1-flash-image     # Nano Banana 2 (레퍼런스 이미지 여러 장 지원)
+
+# 등장인물 — look 은 이미지 모델에 들어가는 영어 묘사예요
+characters:
+  - name: 랩찌
+    role: 주인공. 컴공 석사 2년차 대학원생 햄스터. 귀찮아하지만 결국 다 알려줌.
+    look: >-
+      a round, chubby white hamster with big round black-rimmed glasses,
+      small pink cheeks and short stubby arms, wearing an oversized navy blue hoodie
+  - name: 토토
+    role: 학부 3학년 후배 토끼. 질문이 많고 에너지가 넘침.
+    look: >-
+      a small energetic light-brown rabbit with long upright ears,
+      wearing a mint green t-shirt and a little yellow backpack
+  - name: 교수님
+    role: 지도교수 부엉이. 무심한 듯 따뜻함. 가끔만 등장.
+    look: >-
+      a tall grey owl with half-moon reading glasses and a small red bowtie,
+      wearing a brown knit vest
+
+# 그림체 — 모든 컷에 공통으로 들어가요. "글자 금지"는 지우지 마세요 (대사는 코드로 넣어요)
+style: >-
+  Korean Instagram webtoon (instatoon) illustration. Clean thick black outlines,
+  flat pastel colors, soft cel shading, cute chibi proportions, simple uncluttered
+  background, warm friendly mood, consistent character design.
+  Absolutely NO text, letters, numbers, speech bubbles, captions, signatures or logos
+  anywhere in the image. Screens, papers and books show only abstract lines, shapes,
+  icons or charts, never readable text.
+
+# 요일별 코너 (한국 시간 기준)
+#   kind: info  → 정보툰. 웹 검색으로 사실 확인, 마지막 장 "오늘의 정리"
+#   kind: daily → 일상 공감툰. 시기에 맞는 에피소드, 마지막 장 "오늘의 공감" + 댓글 유도 질문
+#   한 요일에 여러 개를 리스트로 적으면 주마다 번갈아 가며 나와요 (목요일 참고)
+categories:
+  mon: { kind: info,  name: "대학원 생존기", guide: "연구실 생활, 논문 읽기/쓰기, 교수님 미팅, 학회, 연구 노트 등 대학원생이 바로 써먹을 팁" }
+  tue: { kind: info,  name: "개발 꿀팁",     guide: "git, 터미널, VS Code, 파이썬, 디버깅 등 과제·실무에 바로 쓰는 팁. 명령어는 정확하게" }
+  wed: { kind: daily, name: "연구실 일상",   guide: "랩찌·토토·교수님의 연구실 에피소드. 실험 망함, 랩미팅 전날, 야식, 서버 터짐, 논문 리젝 같은 대학원 현실 공감" }
+  thu:
+    - { kind: info, name: "취업·인턴",     guide: "인턴/채용 시즌 정보, 코딩테스트, 포트폴리오, 면접 준비. 날짜·마감은 공식 출처로 확인된 것만" }
+    - { kind: info, name: "IT 뉴스 해설",  guide: "최근 1~2주 안의 IT/AI 업계 소식 하나를 대학생 눈높이로 해설. 반드시 웹 검색으로 사실과 날짜 확인" }
+  fri: { kind: info,  name: "AI·생산성 툴",  guide: "공부·연구·개발에 쓸 수 있는 AI/생산성 도구 활용법. 무료/유료 여부를 정확히" }
+  sat: { kind: info,  name: "CS 개념 한 입", guide: "HTTP, 인덱스, 캐시, 트랜스포머 같은 CS/AI 개념 하나를 일상 비유로 쉽게 설명" }
+  sun: { kind: daily, name: "캠퍼스 일상",   guide: "시험기간, 과제 마감, 수강신청, 학식, 조별과제, 방학 계획 등 지금 시기 대학생 일상 공감" }
+
+# 소재 안전 규칙 — 대본 작성 시 반드시 지킴
+rules:
+  - 실존 인물(교수, 연예인, 정치인 등)을 캐릭터로 등장시키거나 실명으로 묘사하지 않는다
+  - 정치·종교·혐오·사건사고·의료 조언 소재는 다루지 않는다
+  - 확인되지 않은 날짜·숫자·마감일·가격은 쓰지 않는다
+  - 특정 회사·제품·학교를 비하하지 않는다
+  - 최근 다룬 소재와 겹치지 않게 한다
+
+layout:
+  panels: 4                          # 컷 수 (표지 1 + 컷 N + 정리 1 = 총 N+2장)
+  background: "#FFF8EE"
+  accent: "#2B3A67"
+  highlight: "#FFC94D"
+  text: "#222222"
+  fonts:                             # 비워두면 나눔고딕/애플SD산돌고딕을 자동으로 찾아요
+    bold: ""                         # 예: assets/fonts/MyFont-Bold.ttf
+    regular: ""
+
+caption:
+  footer: |-
+    매일 저녁, 랩찌가 대학원·IT 꿀정보 들고 와요 🐹
+    저장해두고 필요할 때 꺼내보세요!
+    ※ 이 툰은 AI 도구로 그림과 글을 만들었어요
+  base_hashtags: [인스타툰, 정보툰, 대학원생, 대학생, 개발자, IT정보, 공부자극]
+
+quality:
+  check_images: true                 # Claude가 그림을 검수하고 불합격이면 다시 그림
+  max_image_attempts: 3
+
+telegram:
+  approval: true                     # 텔레그램으로 미리보기 받고 ✅ 눌러야 업로드 (false 면 바로 업로드)
+  timeout_minutes: 180               # 이 시간 안에 버튼을 안 누르면…
+  on_timeout: skip                   # skip: 안 올림 | publish: 그냥 올림
+
+instagram:
+  api_version: v25.0
+  raw_base_url: ""                   # 로컬에서 publish 할 때만 필요. Actions에서는 자동으로 채워져요

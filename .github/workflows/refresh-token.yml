@@ -1,0 +1,44 @@
+name: refresh-instagram-token
+
+# 인스타 장기 토큰은 60일이면 만료돼요. 한 달에 두 번 연장해서 GitHub Secret 을 갈아끼워요.
+on:
+  schedule:
+    - cron: "0 0 1,15 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: 토큰 연장
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: python -m toon refresh-token --out "$RUNNER_TEMP/ig_token"
+
+      - name: Secret 교체
+        env:
+          # Fine-grained PAT: 이 저장소만, 권한 "Secrets: Read and write"
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          gh secret set IG_ACCESS_TOKEN --repo "$GITHUB_REPOSITORY" < "$RUNNER_TEMP/ig_token"
+          rm -f "$RUNNER_TEMP/ig_token"
+
+      - name: 실패 알림
+        if: failure()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          python -m toon notify "인스타 토큰 연장이 실패했어요! 60일이 지나면 업로드가 멈춰요. GitHub Actions 로그를 확인해 주세요." || true

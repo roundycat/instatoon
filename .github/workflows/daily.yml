@@ -1,0 +1,116 @@
+name: daily-toon
+
+on:
+  schedule:
+    # 매일 18:00 KST (GitHub은 UTC 기준). 붐비는 시간엔 몇 분~수십 분 늦게 시작할 수 있어요
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "생성할 날짜 YYYY-MM-DD (비우면 오늘)"
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-toon
+  cancel-in-progress: false
+
+env:
+  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+  TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+  TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      post_dir: ${{ steps.gen.outputs.post_dir }}
+      sha: ${{ steps.push.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: 한글 폰트 설치
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-nanum
+
+      - run: pip install -r requirements.txt
+
+      - name: 소재 기획 → 대본 → 그림 → 슬라이드
+        id: gen
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TOON_DATE: ${{ inputs.date }}
+        run: |
+          if [ -n "$TOON_DATE" ]; then
+            python -m toon generate --date "$TOON_DATE"
+          else
+            python -m toon generate
+          fi
+
+      - name: 결과물 커밋 (이미지 공개 URL로 쓰임)
+        id: push
+        env:
+          POST_DIR: ${{ steps.gen.outputs.post_dir }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add posts history.json assets
+          git commit -m "toon: $POST_DIR"
+          git push
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: 실패 알림
+        if: failure()
+        run: |
+          python -m toon notify "툰 생성이 실패했어요. 로그: $RUN_URL" || true
+
+  publish:
+    needs: generate
+    runs-on: ubuntu-latest
+    # 텔레그램 승인 대기 시간(config.yaml telegram.timeout_minutes)보다 넉넉하게
+    timeout-minutes: 220
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: 텔레그램 승인 → 인스타 게시
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          POST_DIR: ${{ needs.generate.outputs.post_dir }}
+          BASE_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ needs.generate.outputs.sha }}
+        run: python -m toon publish "$POST_DIR" --base-url "$BASE_URL"
+
+      - name: 결과 기록 (게시/거절/시간초과)
+        if: always()
+        env:
+          POST_DIR: ${{ needs.generate.outputs.post_dir }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add posts
+          git diff --cached --quiet && exit 0
+          git commit -m "status: $POST_DIR"
+          git pull --rebase
+          git push
+
+      - name: 실패 알림
+        if: failure()
+        run: |
+          python -m toon notify "인스타 업로드가 실패했어요. 로그: $RUN_URL" || true
